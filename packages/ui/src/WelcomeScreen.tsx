@@ -9,6 +9,7 @@ import { Loader2Icon, LoaderIcon, TriangleAlertIcon } from "lucide-react";
 import { type OAuthProviderMeta, BIGMODEL_PROVIDER_ID, ZAI_PROVIDER_ID } from "@zcode/shared";
 import {
   TID_LOGIN_USE_API_KEY_BUTTON,
+  TID_LOGIN_USE_OWN_PROVIDER_BUTTON,
   TID_OAUTH_CANCEL,
   TID_OAUTH_ERROR,
   TID_OAUTH_LOGIN_BUTTON,
@@ -29,7 +30,7 @@ interface WelcomeScreenProps {
   onComplete: (reason: LoginCompleteReason) => void | Promise<void>;
 }
 
-export type LoginCompleteReason = "oauth" | "apiKey" | "skip";
+export type LoginCompleteReason = "oauth" | "apiKey" | "skip" | "ownProvider";
 
 export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
   return (
@@ -349,6 +350,18 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
                   }}
                 >
                   {intl.formatMessage({ id: "login.useApiKey" })}
+                </Button>
+                {/* z.ai 账号是可选项：不需要账号/域名也能直接进入模型供应商设置添加个人 provider。 */}
+                <Button
+                  variant="outline"
+                  className="h-10 w-full text-ui-base"
+                  size="lg"
+                  data-testid={TID_LOGIN_USE_OWN_PROVIDER_BUTTON}
+                  onClick={() => {
+                    void onComplete("ownProvider");
+                  }}
+                >
+                  {intl.formatMessage({ id: "login.useOwnProvider" })}
                 </Button>
               </div>
             ) : null}

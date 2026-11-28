@@ -1247,12 +1247,20 @@ function RootInner({
   const handleWelcomeScreenComplete = useCallback(
     async (reason: LoginCompleteReason) => {
       await refreshAppSettings();
+      // z.ai 账号是可选项：用户选择使用自己的 provider 时，关闭 Welcome 后直接落到
+      // 模型供应商设置页，由现有 ModelProviderSection 添加个人 provider，不写 z.ai domain。
+      const openOwnProviderSettings = () => {
+        if (reason !== "ownProvider") return;
+        setPendingSettingsSectionIntent("modelProvider");
+        tabStoreApi.getState().openSettingsTab();
+      };
       if (
         welcomeScreenOpenReason !== "startup-provider-required" ||
         workspaceShellPath ||
         !allowOpenWorkspace
       ) {
         setWelcomeScreenOpenReason(null);
+        openOwnProviderSettings();
         return;
       }
 
@@ -1265,12 +1273,14 @@ function RootInner({
         });
       } finally {
         setWelcomeScreenOpenReason(null);
+        openOwnProviderSettings();
       }
     },
     [
       allowOpenWorkspace,
       handleEnsureConversationWorkspace,
       refreshAppSettings,
+      tabStoreApi,
       welcomeScreenOpenReason,
       workspaceShellPath,
     ],

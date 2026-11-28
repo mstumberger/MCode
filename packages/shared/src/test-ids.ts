@@ -11,6 +11,7 @@ export const TID_LOGIN_TRIGGER = "login-trigger";
 export const TID_LOGIN_MENU_ITEM = "login-menu-item";
 /** 登录页切换到 API Key 登录方式按钮 */
 export const TID_LOGIN_USE_API_KEY_BUTTON = "login-use-api-key-button";
+export const TID_LOGIN_USE_OWN_PROVIDER_BUTTON = "login-use-own-provider-button";
 /** API Key 登录 provider 选择触发器 */
 export const TID_LOGIN_API_KEY_PROVIDER_TRIGGER = "login-api-key-provider-trigger";
 /** API Key 登录 provider 选择项（动态后缀为 provider choice） */

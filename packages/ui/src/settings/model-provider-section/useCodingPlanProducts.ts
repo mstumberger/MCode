@@ -88,9 +88,19 @@ export function useCodingPlanProducts(
         return;
       }
       if (!enabled) {
-        const loadedStaticSnapshot = service
-          ? await loadCodingPlanStaticProductsSnapshotForTest(providerId, service)
-          : staticSnapshot;
+        // 修复原因：z.ai 账号是可选项。未连接账号时静态商品远端配置可能返回 zai_oauth_required，
+        // 此前异常直接抛出导致 state 永远停在 loading；这里回退到内置静态套餐，保证不阻塞设置页。
+        let loadedStaticSnapshot = staticSnapshot;
+        if (service) {
+          try {
+            loadedStaticSnapshot = await loadCodingPlanStaticProductsSnapshotForTest(
+              providerId,
+              service,
+            );
+          } catch {
+            loadedStaticSnapshot = staticSnapshot;
+          }
+        }
         setState({
           // 未登录/未连接时禁止打 paid batch-preview，但仍要展示静态套餐。
           // 之前这里返回空 snapshot + loading，导致套餐列表一直卡在加载态。

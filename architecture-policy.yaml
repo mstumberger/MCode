@@ -747,6 +747,12 @@ global:
   acceptedUpstreamSnapshot: scripts/architecture/upstream-snapshot.json
 
 exceptions:
+  - id: provider-account-optional-ui
+    rule: unmanaged-new-file
+    paths:
+      - packages/ui/src/hooks/useZaiAccountConnected.ts
+      - packages/ui/src/components/marketing-touch/MarketingTouchProvider.tsx
+    reason: MCode fork 让 z.ai 账号变为可选（specs/provider-account-optional.md）。MarketingTouchProvider 是已有文件，只因 pre-push diff base 回退到 upstream 才显示为新文件，本次仅接入单一账号连接判定；useZaiAccountConnected 是该判定的唯一 hook。接管整个 packages/ui 不在本次范围内。
   - id: bots-voice-stt-tts-files
     rule: unmanaged-new-file
     paths:

@@ -8,7 +8,7 @@ import ts from "typescript";
 it("真实入口 JSX 在匿名时不渲染，登录后展示邀请好友和奖励徽标", async () => {
   const source = await readFile("packages/ui/src/WorkspaceSidebarFooter.tsx", "utf8");
   const end = source.indexOf("{onLogin && !user");
-  const start = source.lastIndexOf("{user ? (", end);
+  const start = source.lastIndexOf("{zaiAccountConnected ? (", end);
   const expression = source.slice(start, end).trim().slice(1, -1);
   const script = ts.transpileModule(`const result = (${expression}); result;`, {
     compilerOptions: { jsx: ts.JsxEmit.React },
@@ -18,7 +18,7 @@ it("真实入口 JSX 在匿名时不渲染，登录后展示邀请好友和奖�
     renderToStaticMarkup(
       runInNewContext(script, {
         React,
-        user,
+        zaiAccountConnected: Boolean(user),
         DropdownMenuItem: "div",
         Gift: "svg",
         Badge: "span",

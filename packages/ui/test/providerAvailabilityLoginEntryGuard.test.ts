@@ -58,4 +58,67 @@ describe("useProviderAvailabilityLoginEntryGuard", () => {
     await waitFor(() => expect(setLoginEntryOpen).toHaveBeenCalledWith(false));
     expect(refreshProviderState).not.toHaveBeenCalled();
   });
+
+  const personalView = {
+    revision: 1,
+    providers: [
+      {
+        providerId: "personal-anthropic",
+        config: { kind: "api" as const },
+        models: [{ modelId: "m", config: {} }],
+      },
+    ],
+  };
+
+  it("domain 为空但存在可用个人 provider 时不打开登录入口", async () => {
+    const setLoginEntryOpen = vi.fn();
+    renderHook(() =>
+      useProviderAvailabilityLoginEntryGuard({
+        user: null,
+        isRestoringOAuthSession: false,
+        providerFamilyDomain: "",
+        modelSelectionView: personalView,
+        refreshProviderState: vi.fn(async () => {}),
+        readModelSelectionView: async () => personalView,
+        setLoginEntryOpen,
+      }),
+    );
+
+    await waitFor(() => expect(setLoginEntryOpen).toHaveBeenCalledWith(false));
+    expect(setLoginEntryOpen).not.toHaveBeenCalledWith(true);
+  });
+
+  it("无用户且没有可用 provider 时打开登录入口", async () => {
+    const setLoginEntryOpen = vi.fn();
+    renderHook(() =>
+      useProviderAvailabilityLoginEntryGuard({
+        user: null,
+        isRestoringOAuthSession: false,
+        providerFamilyDomain: undefined,
+        modelSelectionView: { revision: 1, providers: [] },
+        refreshProviderState: vi.fn(async () => {}),
+        readModelSelectionView: async () => ({ revision: 1, providers: [] }),
+        setLoginEntryOpen,
+      }),
+    );
+
+    await waitFor(() => expect(setLoginEntryOpen).toHaveBeenCalledWith(true));
+  });
+
+  it("已登录用户即使 domain 为空也不打开登录入口", async () => {
+    const setLoginEntryOpen = vi.fn();
+    renderHook(() =>
+      useProviderAvailabilityLoginEntryGuard({
+        user: { id: "1", username: "u", displayName: "U" },
+        isRestoringOAuthSession: false,
+        providerFamilyDomain: null,
+        modelSelectionView: { revision: 1, providers: [] },
+        refreshProviderState: vi.fn(async () => {}),
+        readModelSelectionView: async () => ({ revision: 1, providers: [] }),
+        setLoginEntryOpen,
+      }),
+    );
+
+    await waitFor(() => expect(setLoginEntryOpen).toHaveBeenCalledWith(false));
+  });
 });
