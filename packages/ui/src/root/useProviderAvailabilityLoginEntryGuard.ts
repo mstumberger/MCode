@@ -54,7 +54,10 @@ export function useProviderAvailabilityLoginEntryGuard({
         : modelSelectionView;
       const availability = resolveProviderAvailabilityState({ modelSelectionView: refreshedView });
       const { hasUsableProvider, providerCount } = availability;
-      const shouldOpenLoginEntry = !providerFamilyDomain || (!user && !hasUsableProvider);
+      // 修复原因：z.ai/BigModel 账号是可选项。此前 `!providerFamilyDomain` 会在用户只配置了
+      // 个人 provider（anthropic/openai-compatible）且 domain 为空时强制弹出登录页。
+      // 现在 domain 只作为日志信息，不再参与门禁，只看「无登录用户且无可用 provider」。
+      const shouldOpenLoginEntry = !user && !hasUsableProvider;
 
       // 未登录且没有可用模型配置时必须引导用户连接账号或填写 API Key。
       // 启动检查、API Key 设置回流等入口统一走这里，避免各处复制判断后语义分叉。

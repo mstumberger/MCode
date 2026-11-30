@@ -311,6 +311,14 @@ test("diff base prefers explicit, then CI, then pre-push stdin, then default bra
     assert.equal(fallback.base, baseSha);
     assert.match(fallback.label, /merge-base/);
 
+    // fork 场景：声明的集成分支优先于上游 origin/HEAD
+    await git(cwd, "update-ref", "refs/remotes/mcode/main", headSha);
+    await git(cwd, "config", "zcode.integrationBase", "mcode/main");
+    const integration = await pick({});
+    assert.equal(integration.base, headSha);
+    assert.match(integration.label, /mcode\/main/);
+    await git(cwd, "config", "--unset", "zcode.integrationBase");
+
     // 干净工作树下：首版 `git diff HEAD` 为空，新实现要拿到已提交的新增文件
     const added = await addedFilesFromGit(cwd, { base: baseSha });
     assert.deepEqual(added, ["b.ts"]);

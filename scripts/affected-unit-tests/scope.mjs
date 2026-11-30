@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { readIntegrationBase } from "../affected-unit-test-baseline.mjs";
 import { git, run } from "./process.mjs";
 
 async function commit(root, ref) {
@@ -30,8 +31,9 @@ async function resolvePushBase(root, head, remote) {
 
 async function firstPushBase(root, head) {
   // 首次推送没有 remote SHA；只使用已确认的集成分支，缺失时严格报错，不猜测其他分支。
-  const staging = await commit(root, "origin/staging");
-  return (await git(root, ["merge-base", staging, head])).toString().trim();
+  // fork 仓库通过 git config zcode.integrationBase 显式声明集成分支（见 affected-unit-test-baseline.mjs）。
+  const integration = await commit(root, (await readIntegrationBase(root)) ?? "origin/staging");
+  return (await git(root, ["merge-base", integration, head])).toString().trim();
 }
 
 /** 只解析比较基线；改动文件与关联测试全部由 Vitest 官方选择。 */

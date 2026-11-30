@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
-import { selectDefaultBranchRef } from "../affected-unit-test-baseline.mjs";
+import { readIntegrationBase, selectDefaultBranchRef } from "../affected-unit-test-baseline.mjs";
 import { gitFileNames } from "./git-file-names.mjs";
 import { applyUpstreamAdmission } from "./upstream-admission.mjs";
 
@@ -91,12 +91,14 @@ export async function resolveDiffBase(
   ]);
   const viaUpstream = upstream && (await pick(upstream, `upstream ${upstream}`, true));
   if (viaUpstream) return viaUpstream;
-  // 架构检查优先 origin/staging，其次 origin/HEAD；
+  // 架构检查优先仓库声明的集成分支（fork 场景），其次 origin/staging、origin/HEAD；
   // 否则长期分支会把 staging 尚未合入 main 的历史差异误算成本分支新增。
+  const integrationBase = await readIntegrationBase(cwd);
   const originHead =
     (await gitOut(cwd, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"])) ?? null;
   const existing = new Set();
   for (const ref of [
+    integrationBase,
     "origin/staging",
     originHead,
     "origin/main",
@@ -107,6 +109,7 @@ export async function resolveDiffBase(
     if (ref && (await hasCommit(cwd, ref))) existing.add(ref);
   }
   const ref = selectDefaultBranchRef({
+    integrationBase,
     originHead,
     hasCommit: (candidate) => existing.has(candidate),
   });

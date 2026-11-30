@@ -193,6 +193,24 @@ test("Push 使用 remote SHA；新分支使用 staging 共同祖先；手动模�
   }
 });
 
+test("fork 新分支首次推送使用 zcode.integrationBase 声明的集成分支", async (t) => {
+  const { write, git, base, invoke, hook } = await fixture(t);
+  // fork 场景：origin 指向上游、没有 origin/staging，集成分支在另一个 remote。
+  await git("update-ref", "refs/remotes/mcode/main", base);
+  await write("source.mjs", "export const value = 2;");
+  await git("add", ".");
+  await git("commit", "-m", "task");
+  const missing = await invoke(["--scope", "push", "--dry-run", "--json"], await hook(zero));
+  assert.equal(missing.code, 2, missing.stderr);
+  await git("config", "zcode.integrationBase", "mcode/main");
+  const result = await invoke(["--scope", "push", "--dry-run", "--json"], await hook(zero));
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual(paths(result), ["a.test.mjs"]);
+  await git("config", "zcode.integrationBase", "mcode/missing");
+  const invalid = await invoke(["--scope", "push", "--dry-run", "--json"], await hook(zero));
+  assert.equal(invalid.code, 2, invalid.stderr);
+});
+
 test("无基线、无效基线、非 HEAD 推送均报错；删除 ref 不测试", async (t) => {
   const { invoke, hook, base } = await fixture(t);
   for (const [args, env] of [

@@ -20,3 +20,13 @@ export function resolveProviderAvailabilityState(params: {
       providers.some((provider) => provider.models.length > 0),
   };
 }
+
+/**
+ * 退出登录后是否需要强制打开 Welcome：仅当没有任何可用 provider 时才打开。
+ * z.ai 账号是可选项，个人 provider（anthropic/openai-compatible）仍可用时不能被拉回登录页。
+ */
+export function shouldOpenLoginEntryAfterLogout(params: {
+  modelSelectionView: ModelSelectionView | null;
+}): boolean {
+  return !resolveProviderAvailabilityState(params).hasUsableProvider;
+}

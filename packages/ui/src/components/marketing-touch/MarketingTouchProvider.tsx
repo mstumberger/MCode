@@ -3,6 +3,7 @@ import {
   useRequestVerificationPrewarm,
 } from "@/request-security-edition/claim.js";
 import { requestVerificationClaimFailureMessageId } from "@/request-security-edition/errors.js";
+import { useZaiAccountConnected } from "@/hooks/useZaiAccountConnected.js";
 import { useStartPlanEntitlement } from "@/hooks/useStartPlanEntitlement.js";
 import { createContext, useContext, useEffect, useCallback, useState, useRef } from "react";
 import type { ReactNode } from "react";
@@ -66,8 +67,9 @@ export function MarketingTouchProvider({
   const { openCodingPlanUpgrade } = useCodingPlanUpgradeDialog();
   const workspacePath = useTabStore((state) => state.activeWorkspacePath);
   const workspaceIdentity = useTabStore((state) => state.activeWorkspaceIdentity);
+  const zaiAccountConnected = useZaiAccountConnected();
   const { upgradeTargetProviderId } = useWorkspaceSidebarFooterUsageSummaryState({
-    enabled: true,
+    enabled: zaiAccountConnected,
     workspacePath: workspacePath ?? undefined,
     workspaceIdentity: workspaceIdentity ?? undefined,
   });
@@ -89,7 +91,8 @@ export function MarketingTouchProvider({
   const identity = user?.id ?? "anonymous";
   const createRuntime = useCallback(() => {
     const service = services.marketingTouchService;
-    if (!service || restoring) return null;
+    // z.ai 账号是可选项：未连接账号时不启动营销触达轮询（claim/奖励均依赖 z.ai 登录）。
+    if (!service || restoring || !zaiAccountConnected) return null;
     let poller: ReturnType<typeof createMarketingTouchPoller>;
     const controller = createMarketingTouchController({
       query: () => service.query({ locale }),
@@ -308,6 +311,7 @@ export function MarketingTouchProvider({
     platform,
     identity,
     Boolean(user),
+    zaiAccountConnected,
     restoring,
     locale,
     intl,
