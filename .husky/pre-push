@@ -14,4 +14,23 @@ fi
 # shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars)
 # 修复原因：强制 mise 会阻止已用其他方式准备好 Node/pnpm 的开发者推送；沿用当前环境。
+# 修复原因：Git 从 GUI/非交互 shell 调起 hook 时 PATH 常指向系统 Node（如 /usr/bin/node v22），
+# 而 mise.toml 固定的版本只装在 nvm/mise 下。系统 Node 缺少 node:sqlite 等能力，单测在
+# 数分钟后才以无关报错失败。这里只在版本不符时就地切到已安装的固定版本，找不到则立即说明原因。
+pinned_node=$(sed -n 's/^node *= *"\(.*\)"/\1/p' mise.toml 2>/dev/null | head -n 1)
+if [ -n "$pinned_node" ] && [ "$(node -v 2>/dev/null)" != "v$pinned_node" ]; then
+  for candidate in \
+    "${NVM_DIR:-$HOME/.nvm}/versions/node/v$pinned_node/bin" \
+    "$(mise where "node@$pinned_node" 2>/dev/null)/bin"; do
+    if [ -x "$candidate/node" ]; then
+      PATH="$candidate:$PATH"
+      export PATH
+      break
+    fi
+  done
+  if [ "$(node -v 2>/dev/null)" != "v$pinned_node" ]; then
+    echo "pre-push: 需要 Node v$pinned_node（mise.toml），当前 $(node -v 2>/dev/null || echo 未安装)。请用 nvm 或 mise 安装该版本。" >&2
+    exit 1
+  fi
+fi
 ZCODE_PRE_PUSH_STDIN="$pre_push_stdin" pnpm run verify:pre-push
